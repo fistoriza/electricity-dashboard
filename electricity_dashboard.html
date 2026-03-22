@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synergy Electricity — Usage & Forecast Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root{--navy:#1F3864;--blue:#2E75B6;--blue-light:#BDD7EE;--blue-pale:#EBF3FA;--teal:#0891b2;--green:#16a34a;--amber:#d97706;--red:#dc2626;--orange:#ea580c;--purple:#7c3aed;--bg:#f0f4f8;--card:#ffffff;--text:#1e293b;--text2:#64748b;--border:#e2e8f0;--shadow:0 1px 4px rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.04);--radius:10px;--gap:16px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+
+/* HEADER */
+.header{background:var(--navy);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:var(--gap)}
+.header h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.header p{font-size:12px;opacity:.65;margin-top:2px}
+.hf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fg{display:flex;align-items:center;gap:6px}
+.fg label{font-size:11px;opacity:.7;white-space:nowrap}
+.fg select{padding:5px 10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:6px;color:#fff;font-size:12px;cursor:pointer}
+.fg select option{background:var(--navy)}
+
+/* CONTAINER */
+.wrap{max-width:1400px;margin:0 auto;padding:0 var(--gap) var(--gap)}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);border-left:4px solid var(--blue);position:relative;overflow:hidden}
+.kpi-icon{position:absolute;right:14px;top:12px;font-size:20px;opacity:.15}
+.kpi-lbl{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px}
+.kpi-val{font-size:26px;font-weight:800;color:var(--navy);margin:3px 0 1px}
+.kpi-sub{font-size:11px;color:var(--text2)}
+
+/* SECTION HEADER */
+.sec-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+
+/* CHARTS */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.card{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.card canvas{max-height:220px}
+
+/* EV INSIGHTS STRIP */
+.ev-strip{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%);border-radius:var(--radius);padding:20px 24px;margin-bottom:var(--gap);color:#fff}
+.ev-strip-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ev-strip-header h2{font-size:16px;font-weight:700}
+.ev-strip-header p{font-size:12px;opacity:.7;margin-top:1px}
+.ev-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.ev-kpi{background:rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;border:1px solid rgba(255,255,255,.15)}
+.ev-kpi-lbl{font-size:10px;opacity:.75;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.ev-kpi-val{font-size:20px;font-weight:800}
+.ev-kpi-sub{font-size:10px;opacity:.65;margin-top:2px}
+
+/* TARIFF TABLE */
+.tariff-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.tariff-table th{text-align:left;padding:7px 12px;background:rgba(255,255,255,.1);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.tariff-table td{padding:7px 12px;border-top:1px solid rgba(255,255,255,.08)}
+.tariff-table tr:hover td{background:rgba(255,255,255,.06)}
+.rate-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-weight:700;font-size:11px}
+.r-cheap{background:#dcfce7;color:#14532d}
+.r-low{background:#dbeafe;color:#1e3a8a}
+.r-mid{background:#fef9c3;color:#713f12}
+.r-high{background:#fee2e2;color:#7f1d1d}
+
+/* SMART CHARGING CARD */
+.smart-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:14px 16px}
+.smart-card h4{font-size:12px;font-weight:700;margin-bottom:10px;opacity:.9}
+.saving-big{font-size:28px;font-weight:800;color:#4ade80}
+.saving-lbl{font-size:11px;opacity:.7;margin-top:2px}
+
+/* FORECAST */
+.fc-section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:var(--gap);overflow:hidden}
+.fc-header{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:10px}
+.fc-header h2{font-size:15px;font-weight:700}
+.fc-header p{font-size:11px;opacity:.75;margin-top:1px}
+.fc-body{display:grid;grid-template-columns:260px 1fr 1fr}
+
+/* Forecast panels */
+.fc-panel{padding:18px 16px;border-right:1px solid var(--border)}
+.fc-panel:last-child{border-right:none}
+.fc-panel h4{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+.fc-group{margin-bottom:14px}
+.fc-group>label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--text);margin-bottom:5px}
+.fc-group>label span{color:var(--blue);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+.sl-marks{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-top:1px}
+select.fc-sel{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);background:#fff;cursor:pointer;margin-bottom:10px}
+.note{font-size:10px;color:var(--text2);background:#f8fafc;border-radius:4px;padding:4px 8px;margin-top:4px;border:1px solid var(--border)}
+.divider{height:1px;background:var(--border);margin:12px 0}
+
+/* TOU sliders */
+.tou-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.tou-label{font-size:11px;font-weight:600;width:110px;flex-shrink:0}
+.tou-bar{flex:1;height:8px;border-radius:4px;overflow:hidden;background:#f1f5f9}
+.tou-fill{height:100%;border-radius:4px;transition:width .15s}
+.tou-pct{font-size:11px;font-weight:700;width:34px;text-align:right;color:var(--navy)}
+.tou-rate{font-size:10px;color:var(--text2);width:80px;text-align:right}
+.tou-sum{font-size:11px;font-weight:700;padding:6px 10px;border-radius:6px;margin-top:4px;text-align:center}
+.tou-sum.ok{background:#dcfce7;color:#14532d}
+.tou-sum.warn{background:#fee2e2;color:#7f1d1d}
+
+/* Forecast output */
+.fc-out{padding:18px 20px}
+.fc-out h4{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.result-card{border-radius:8px;padding:12px 14px;border:1px solid var(--border)}
+.result-card.kwh{border-color:#bae6fd;background:#f0f9ff}
+.result-card.cost{border-color:#bbf7d0;background:#f0fdf4}
+.result-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2)}
+.result-val{font-size:28px;font-weight:800;margin:3px 0 2px}
+.result-val.kwh{color:var(--teal)}
+.result-val.cost{color:var(--green)}
+.result-range{font-size:11px;color:var(--text2)}
+.result-vs{font-size:11px;margin-top:5px;font-weight:500}
+
+/* Cost breakdown */
+.breakdown{margin-top:14px}
+.breakdown h5{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.bk-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12px}
+.bk-label{width:140px;color:var(--text2)}
+.bk-bar-wrap{flex:1;height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden}
+.bk-bar{height:100%;border-radius:5px;transition:width .2s}
+.bk-val{width:70px;text-align:right;font-weight:600;color:var(--text)}
+
+/* Conf bar */
+.conf-wrap{margin-bottom:10px}
+.conf-wrap>label{font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px;display:block}
+.conf-bar{position:relative;height:22px;border-radius:5px;background:#f1f5f9;overflow:hidden}
+.conf-band{position:absolute;top:0;height:100%;opacity:.25;border-radius:5px}
+.conf-fill{position:absolute;top:0;left:0;height:100%;border-radius:5px}
+.conf-line{position:absolute;top:0;width:2px;height:100%;background:rgba(0,0,0,.35)}
+.conf-ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-top:2px}
+
+/* TABLE */
+.tbl-section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:var(--gap);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 10px;border-bottom:2px solid var(--border);color:var(--text2);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--navy);background:#fafbfd}
+td{padding:7px 10px;border-bottom:1px solid #f4f6f8;white-space:nowrap}
+tr:hover td{background:#f8fafc}
+.tb-a1{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:700;background:#fef3c7;color:#92400e}
+.tb-ev{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10px;font-weight:700;background:#ede9fe;color:#5b21b6}
+
+.footer{text-align:center;color:var(--text2);font-size:11px;padding:10px}
+@media(max-width:1000px){.ev-kpis{grid-template-columns:repeat(3,1fr)}.fc-body{grid-template-columns:1fr}.charts-row{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>⚡ Synergy Electricity Dashboard</h1>
+    <p>Account 381 007 210 · U C 14 Pola St, Dianella WA 6059 · 26 bills · Jan 2022 – Feb 2026</p>
+  </div>
+  <div class="hf">
+    <div class="fg"><label>Year</label>
+      <select id="fYear" onchange="applyFilters()">
+        <option value="all">All Years</option>
+        <option value="2022">2022</option><option value="2023">2023</option>
+        <option value="2024">2024</option><option value="2025">2025</option>
+        <option value="2026">2026</option>
+      </select></div>
+    <div class="fg"><label>Tariff</label>
+      <select id="fTariff" onchange="applyFilters()">
+        <option value="all">All Tariffs</option>
+        <option value="Home Plan (A1)">Home Plan (A1)</option>
+        <option value="EV Add-On">EV Add-On</option>
+      </select></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- KPI ROW -->
+<div class="kpi-row">
+  <div class="kpi" style="border-color:var(--blue)"><div class="kpi-icon">💰</div>
+    <div class="kpi-lbl">Total Spent</div><div class="kpi-val" id="kTot">—</div><div class="kpi-sub" id="kTotS">—</div></div>
+  <div class="kpi" style="border-color:var(--teal)"><div class="kpi-icon">🧾</div>
+    <div class="kpi-lbl">Avg Bill</div><div class="kpi-val" id="kAvg">—</div><div class="kpi-sub" id="kAvgS">per billing cycle</div></div>
+  <div class="kpi" style="border-color:var(--green)"><div class="kpi-icon">⚡</div>
+    <div class="kpi-lbl">Avg Usage / Bill</div><div class="kpi-val" id="kKwh">—</div><div class="kpi-sub" id="kKwhS">kilowatt-hours</div></div>
+  <div class="kpi" style="border-color:var(--amber)"><div class="kpi-icon">📊</div>
+    <div class="kpi-lbl">Avg Daily Cost</div><div class="kpi-val" id="kRate">—</div><div class="kpi-sub" id="kRateS">per day</div></div>
+  <div class="kpi" style="border-color:var(--purple)"><div class="kpi-icon">🔋</div>
+    <div class="kpi-lbl">Avg Daily Usage</div><div class="kpi-val" id="kDailyKwh">—</div><div class="kpi-sub" id="kDailyKwhS">kWh per day</div></div>
+</div>
+
+<!-- CHARTS ROW 1 -->
+<div class="charts-row">
+  <div class="card"><div class="sec-title">📈 Bill Amount Over Time</div><canvas id="cBill"></canvas></div>
+  <div class="card"><div class="sec-title">⚡ Energy Usage Over Time (kWh)</div><canvas id="cKwh"></canvas></div>
+</div>
+
+<!-- CHARTS ROW 2 -->
+<div class="charts-row">
+  <div class="card"><div class="sec-title">🗓 Avg Daily Usage by Billing Month (Seasonal)</div><canvas id="cSeason"></canvas></div>
+  <div class="card"><div class="sec-title">💹 Effective Rate (¢/kWh) Over Time</div><canvas id="cRate"></canvas></div>
+</div>
+
+<!-- TABLE -->
+<div class="tbl-section">
+  <div class="sec-title">📋 Bill History <span style="font-size:11px;font-weight:400;color:var(--text2);margin-left:8px" id="tblCnt"></span></div>
+  <div id="billTbl"></div>
+</div>
+
+<!-- EV INSIGHTS STRIP -->
+<div class="ev-strip">
+  <div class="ev-strip-header">
+    <div>🚗</div>
+    <div><h2>EV Charging Insights (Tesla App Data)</h2>
+      <p>Apr 2025 – Mar 2026 · EV Add-On Tariff</p></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 260px;gap:20px;align-items:start">
+    <div>
+      <div class="ev-kpis">
+        <div class="ev-kpi"><div class="ev-kpi-lbl">Annual EV Usage</div><div class="ev-kpi-val">4,702 kWh</div><div class="ev-kpi-sub">Apr 25 – Mar 26</div></div>
+        <div class="ev-kpi"><div class="ev-kpi-lbl">Recent (31 days)</div><div class="ev-kpi-val">326 kWh</div><div class="ev-kpi-sub">10.5 kWh/day</div></div>
+        <div class="ev-kpi"><div class="ev-kpi-lbl">Annual Daily Avg</div><div class="ev-kpi-val">12.9 kWh/day</div><div class="ev-kpi-sub">Tesla avg daily charge</div></div>
+        <div class="ev-kpi"><div class="ev-kpi-lbl">EV Share of Total</div><div class="ev-kpi-val" id="evShareVal">62%</div><div class="ev-kpi-sub">of total consumption</div></div>
+        <div class="ev-kpi"><div class="ev-kpi-lbl">Household Only</div><div class="ev-kpi-val">~7.9 kWh/day</div><div class="ev-kpi-sub">excl. EV charging</div></div>
+      </div>
+
+      <div style="margin-top:16px">
+        <div style="font-size:11px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">EV Add-On Tariff Rates</div>
+        <table class="tariff-table">
+          <thead><tr><th>Time Period</th><th>Hours</th><th>Rate (inc. GST)</th><th>Best for</th></tr></thead>
+          <tbody>
+            <tr><td>⚡ Super Off-Peak</td><td>9am – 3pm</td><td><span class="rate-badge r-cheap">8.6151 ¢/kWh</span></td><td>EV charging ✓ Best rate</td></tr>
+            <tr><td>🌙 Overnight</td><td>11pm – 6am</td><td><span class="rate-badge r-low">19.3841 ¢/kWh</span></td><td>EV charging ✓ 2nd best</td></tr>
+            <tr><td>🌅 Off-Peak</td><td>6–9am / 9–11pm</td><td><span class="rate-badge r-mid">23.6916 ¢/kWh</span></td><td>Avoid if possible</td></tr>
+            <tr><td>☀️ Peak</td><td>3pm – 9pm</td><td><span class="rate-badge r-high">53.8446 ¢/kWh</span></td><td>Never charge here</td></tr>
+            <tr><td>🏠 Supply Charge</td><td>Daily fixed</td><td><span class="rate-badge r-low">129.2269 ¢/day</span></td><td>Fixed regardless of use</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="smart-card">
+      <h4>💡 Smart Charging Opportunity</h4>
+      <div class="saving-big" id="smartSaving">$395</div>
+      <div class="saving-lbl">estimated annual saving by shifting<br>all EV charging to Super Off-Peak (9am–3pm)</div>
+      <div style="height:1px;background:rgba(255,255,255,.15);margin:14px 0"></div>
+      <div style="font-size:11px;opacity:.8">
+        <div style="margin-bottom:6px">Current mix (est.): <b id="currentRate">—</b></div>
+        <div style="margin-bottom:6px">Super Off-Peak only: <b>8.6 ¢/kWh → $405/yr</b></div>
+        <div>Overnight only: <b>19.4 ¢/kWh → $911/yr</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORECAST SECTION -->
+<div class="fc-section">
+  <div class="fc-header">
+    <div>🔮</div>
+    <div><h2>Usage &amp; Cost Forecast — Rate-Accurate Model</h2>
+      <p>Uses actual EV Add-On tariff rates · EV usage from Tesla data · Adjust parameters below</p></div>
+  </div>
+  <div class="fc-body">
+
+    <!-- Panel 1: Billing Profile -->
+    <div class="fc-panel">
+      <h4>📅 Billing Profile</h4>
+      <div class="fc-group">
+        <label>Billing Month <span id="lblMonth">February</span></label>
+        <select class="fc-sel" id="fcMonth" onchange="setMonthDefaults(+this.value);updateForecast()">
+          <option value="1">January</option><option value="2" selected>February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6">June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select>
+      </div>
+      <div class="fc-group">
+        <label>Billing Period <span id="lblDays">60 days</span></label>
+        <input type="range" id="fcDays" min="30" max="90" value="60" step="1" oninput="slUpd('lblDays',this.value,' days');updateForecast()">
+        <div class="sl-marks"><span>30d</span><span>60d</span><span>90d</span></div>
+      </div>
+      <div class="divider"></div>
+      <h4>🏠 Household Usage</h4>
+      <div class="fc-group">
+        <label>Daily Household kWh <span id="lblHH">7.9 kWh</span></label>
+        <input type="range" id="fcHH" min="2" max="25" value="7.9" step="0.1" oninput="slUpd('lblHH',this.value,' kWh');updateForecast()">
+        <div class="sl-marks"><span>2</span><span>14</span><span>25 kWh</span></div>
+        <div class="note">Auto-set from seasonal avg when month changes · adjust manually to override</div>
+      </div>
+      <div class="fc-group">
+        <label>☀️ Solar Offset <span id="lblSolar">0%</span></label>
+        <input type="range" id="fcSolar" min="0" max="60" value="0" step="1" oninput="slUpd('lblSolar',this.value,'%');updateForecast()">
+        <div class="sl-marks"><span>0%</span><span>30%</span><span>60%</span></div>
+      </div>
+      <div class="fc-group">
+        <label>📈 Rate Adjustment <span id="lblRateAdj">+0%</span></label>
+        <input type="range" id="fcRateAdj" min="-30" max="50" value="0" step="1" oninput="slUpd2('lblRateAdj',this.value,'%');updateForecast()">
+        <div class="sl-marks"><span>-30%</span><span>0</span><span>+50%</span></div>
+      </div>
+    </div>
+
+    <!-- Panel 2: EV Charging Schedule -->
+    <div class="fc-panel">
+      <h4>🚗 EV Charging Schedule</h4>
+      <div class="fc-group">
+        <label>Daily EV Charging <span id="lblEVkwh">12.9 kWh/day</span></label>
+        <input type="range" id="fcEVkwh" min="0" max="30" value="12.9" step="0.1" oninput="slUpd('lblEVkwh',this.value,' kWh/day');updateForecast()">
+        <div class="sl-marks"><span>0</span><span>15</span><span>30 kWh/day</span></div>
+        <div class="note">Annual avg: 12.9 kWh/day · Recent 31-day avg: 10.5 kWh/day</div>
+      </div>
+      <div class="divider"></div>
+      <h4 style="margin-bottom:8px">⏰ Charging Time Distribution</h4>
+      <div class="note" style="margin-bottom:12px">Allocate 100% of EV charging across time periods. Drag sliders to model different charging habits.</div>
+
+      <!-- TOU sliders -->
+      <div id="touRows"></div>
+      <div class="tou-sum ok" id="touSum">Total: 100%</div>
+      <div style="margin-top:10px;padding:8px 10px;background:#f8fafc;border-radius:6px;border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--text2)">Blended EV rate: <strong id="blendRate" style="color:var(--navy)">—</strong></div>
+        <div style="font-size:11px;color:var(--text2);margin-top:3px">EV cost for period: <strong id="evPeriodCost" style="color:var(--navy)">—</strong></div>
+      </div>
+
+      <div class="divider"></div>
+      <h4>📊 Household Time-of-Use (estimated)</h4>
+      <div class="note">Based on typical household patterns. Affects household cost component.</div>
+      <div style="margin-top:8px;font-size:11px;color:var(--text2);line-height:1.8">
+        <div>Peak (3–9pm): ~35% of household</div>
+        <div>Off-Peak (6–9am/9–11pm): ~35%</div>
+        <div>Overnight (11pm–6am): ~15%</div>
+        <div>Super Off-Peak (9am–3pm): ~15%</div>
+      </div>
+    </div>
+
+    <!-- Panel 3: Results -->
+    <div class="fc-out">
+      <h4>📋 Forecast Results</h4>
+      <div class="result-grid">
+        <div class="result-card kwh">
+          <div class="result-lbl">Predicted Usage</div>
+          <div class="result-val kwh" id="rKwh">—</div>
+          <div class="result-range" id="rKwhRng">—</div>
+          <div class="result-vs" id="rKwhVs"></div>
+        </div>
+        <div class="result-card cost">
+          <div class="result-lbl">Predicted Cost</div>
+          <div class="result-val cost" id="rCost">—</div>
+          <div class="result-range" id="rCostRng">—</div>
+          <div class="result-vs" id="rCostVs"></div>
+        </div>
+      </div>
+
+      <div class="conf-wrap">
+        <label>Usage confidence (kWh)</label>
+        <div class="conf-bar"><div class="conf-band" id="cbKwhBand" style="background:var(--teal)"></div><div class="conf-fill" id="cbKwhFill" style="background:var(--teal);opacity:.6"></div><div class="conf-line" id="cbKwhLine"></div></div>
+        <div class="conf-ticks" id="cbKwhTicks"><span></span><span></span><span></span></div>
+      </div>
+      <div class="conf-wrap">
+        <label>Cost confidence ($)</label>
+        <div class="conf-bar"><div class="conf-band" id="cbCostBand" style="background:var(--green)"></div><div class="conf-fill" id="cbCostFill" style="background:var(--green);opacity:.6"></div><div class="conf-line" id="cbCostLine"></div></div>
+        <div class="conf-ticks" id="cbCostTicks"><span></span><span></span><span></span></div>
+      </div>
+
+      <div class="breakdown">
+        <h5>Cost Breakdown by Component</h5>
+        <div id="bkRows"></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">vs Historical Average (same month)</div>
+        <canvas id="cForecast" style="max-height:140px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="footer">Data source: Synergy electricity bills · EV data: Tesla app · Generated <span id="genDate"></span></div>
+</div>
+
+<script>
+// ─── EMBEDDED DATA ────────────────────────────────────────────────────────────
+const RAW=[{filename:"SynergyBill_20220105",invoice_number:"2057423244",date_of_issue:"05 Jan 2022",account_period:"24 Dec 2021 - 05 Jan 2022",total_due:62.72,usage_kwh:44,avg_daily_cost:5.23,avg_daily_usage:3.6667,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20220124",invoice_number:"2001477363",date_of_issue:"24 Jan 2022",account_period:"07 Dec 2021 - 24 Jan 2022",total_due:243.56,usage_kwh:662,avg_daily_cost:5.18,avg_daily_usage:14.0851,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20220311",invoice_number:"1000917364",date_of_issue:"11 Mar 2022",account_period:"05 Jan 2022 - 11 Mar 2022",total_due:578.97,usage_kwh:1742,avg_daily_cost:10.08,avg_daily_usage:29.5254,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20220511",invoice_number:"2037523830",date_of_issue:"11 May 2022",account_period:"11 Mar 2022 - 11 May 2022",total_due:344.97,usage_kwh:786,avg_daily_cost:4.49,avg_daily_usage:11.7313,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20220708",invoice_number:"2041572547",date_of_issue:"08 Jul 2022",account_period:"11 May 2022 - 07 Jul 2022",total_due:333.86,usage_kwh:927,avg_daily_cost:5.76,avg_daily_usage:15.9828,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20220906",invoice_number:"2085609101",date_of_issue:"06 Sep 2022",account_period:"08 Jul 2022 - 02 Sep 2022",total_due:97.99,usage_kwh:547,avg_daily_cost:3.96,avg_daily_usage:9.5965,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20221107",invoice_number:"2021685917",date_of_issue:"07 Nov 2022",account_period:"03 Sep 2022 - 04 Nov 2022",total_due:106.43,usage_kwh:315,avg_daily_cost:2.58,avg_daily_usage:5,tariff:"Home Plan (A1)"},{filename:"SynergyBill_20230201",invoice_number:"2009752859",date_of_issue:"01 Feb 2023",account_period:"05 Nov 2022 - 31 Jan 2023",total_due:667.09,usage_kwh:1851,avg_daily_cost:12.72,avg_daily_usage:37.0144,tariff:"EV Add-On"},{filename:"SynergyBill_20230403",invoice_number:"2077779607",date_of_issue:"03 Apr 2023",account_period:"",total_due:426.32,usage_kwh:1412,avg_daily_cost:7.49,avg_daily_usage:23.9311,tariff:"EV Add-On"},{filename:"SynergyBill_20230606",invoice_number:"2097787927",date_of_issue:"06 Jun 2023",account_period:"",total_due:247.51,usage_kwh:936,avg_daily_cost:4.16,avg_daily_usage:14.8532,tariff:"EV Add-On"},{filename:"SynergyBill_20230803",invoice_number:"2073872606",date_of_issue:"03 Aug 2023",account_period:"",total_due:370.68,usage_kwh:2026,avg_daily_cost:9.38,avg_daily_usage:33.2136,tariff:"EV Add-On"},{filename:"SynergyBill_20231004",invoice_number:"2093906224",date_of_issue:"04 Oct 2023",account_period:"",total_due:317.68,usage_kwh:1280,avg_daily_cost:5.92,avg_daily_usage:20.9778,tariff:"EV Add-On"},{filename:"SynergyBill_20231130",invoice_number:"2069973708",date_of_issue:"30 Nov 2023",account_period:"",total_due:313.86,usage_kwh:1098,avg_daily_cost:5.76,avg_daily_usage:18.9387,tariff:"EV Add-On"},{filename:"SynergyBill_20240206",invoice_number:"2086015016",date_of_issue:"06 Feb 2024",account_period:"",total_due:224.47,usage_kwh:1348,avg_daily_cost:6.51,avg_daily_usage:19.8221,tariff:"EV Add-On"},{filename:"SynergyBill_20240409",invoice_number:"2022106441",date_of_issue:"09 Apr 2024",account_period:"",total_due:345.23,usage_kwh:1296,avg_daily_cost:5.66,avg_daily_usage:20.5743,tariff:"EV Add-On"},{filename:"SynergyBill_20240610",invoice_number:"2026152120",date_of_issue:"10 Jun 2024",account_period:"",total_due:205.24,usage_kwh:895,avg_daily_cost:3.52,avg_daily_usage:14.911,tariff:"EV Add-On"},{filename:"SynergyBill_20240816",invoice_number:"2018217824",date_of_issue:"16 Aug 2024",account_period:"",total_due:271.68,usage_kwh:1098,avg_daily_cost:4.53,avg_daily_usage:18.3078,tariff:"EV Add-On"},{filename:"SynergyBill_20241007",invoice_number:"2070223263",date_of_issue:"07 Oct 2024",account_period:"",total_due:126.71,usage_kwh:842,avg_daily_cost:3.75,avg_daily_usage:14.2681,tariff:"EV Add-On"},{filename:"SynergyBill_20241204",invoice_number:"2058283627",date_of_issue:"04 Dec 2024",account_period:"",total_due:197.42,usage_kwh:770,avg_daily_cost:3.6,avg_daily_usage:12.8368,tariff:"EV Add-On"},{filename:"SynergyBill_20250206",invoice_number:"2062320985",date_of_issue:"06 Feb 2025",account_period:"",total_due:108.37,usage_kwh:1620,avg_daily_cost:7.5,avg_daily_usage:25.3137,tariff:"EV Add-On"},{filename:"SynergyBill_20250408",invoice_number:"2094331932",date_of_issue:"08 Apr 2025",account_period:"",total_due:408.54,usage_kwh:1469,avg_daily_cost:6.89,avg_daily_usage:24.0848,tariff:"EV Add-On"},{filename:"SynergyBill_20250611",invoice_number:"2078416683",date_of_issue:"11 Jun 2025",account_period:"",total_due:281.5,usage_kwh:1166,avg_daily_cost:4.6,avg_daily_usage:18.2209,tariff:"EV Add-On"},{filename:"SynergyBill_20250808",invoice_number:"2002575351",date_of_issue:"08 Aug 2025",account_period:"",total_due:355.99,usage_kwh:1277,avg_daily_cost:6.26,avg_daily_usage:22.0221,tariff:"EV Add-On"},{filename:"SynergyBill_20251008",invoice_number:"2050544252",date_of_issue:"08 Oct 2025",account_period:"",total_due:333.32,usage_kwh:1238,avg_daily_cost:5.66,avg_daily_usage:20.303,tariff:"EV Add-On"},{filename:"SynergyBill_20251205",invoice_number:"2046593085",date_of_issue:"05 Dec 2025",account_period:"",total_due:75.3,usage_kwh:877,avg_daily_cost:4.27,avg_daily_usage:15.1265,tariff:"EV Add-On"},{filename:"SynergyBill_20260209",invoice_number:"2058637653",date_of_issue:"09 Feb 2026",account_period:"",total_due:460.29,usage_kwh:1545,avg_daily_cost:7.52,avg_daily_usage:24.1429,tariff:"EV Add-On"}];
+
+// ─── TARIFF RATES (from Synergy EV Add-On, inc. GST) ─────────────────────────
+const T = {
+  supply:       1.292269,  // $ per day
+  peak:         0.538446,  // $ per kWh  3pm–9pm
+  offPeak:      0.236916,  // $ per kWh  6–9am / 9–11pm
+  overnight:    0.193841,  // $ per kWh  11pm–6am
+  superOffPeak: 0.086151,  // $ per kWh  9am–3pm
+  // Household blended rate (35% peak, 35% offPeak, 15% overnight, 15% super)
+  get hhBlended() { return 0.35*this.peak + 0.35*this.offPeak + 0.15*this.overnight + 0.15*this.superOffPeak; }
+};
+
+// ─── EV DATA (Tesla app) ──────────────────────────────────────────────────────
+const EV = { annualKwh:4702, recent31:326, dailyAvg:4702/365, recentDaily:326/31 };
+
+// ─── TIME-OF-USE CONFIG ───────────────────────────────────────────────────────
+const TOU = [
+  { id:'tou0', label:'Super Off-Peak', hours:'9am–3pm',  rate:T.superOffPeak, color:'#16a34a', default:30 },
+  { id:'tou1', label:'Overnight',      hours:'11pm–6am', rate:T.overnight,    color:'#2563eb', default:50 },
+  { id:'tou2', label:'Off-Peak',       hours:'6–9am/9–11pm', rate:T.offPeak, color:'#d97706', default:20 },
+  { id:'tou3', label:'Peak',           hours:'3pm–9pm',  rate:T.peak,         color:'#dc2626', default:0  },
+];
+
+// ─── CONSTANTS ────────────────────────────────────────────────────────────────
+const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MF = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const C  = ['#2E75B6','#10b981','#f59e0b','#7c3aed','#ea580c','#0891b2','#dc2626','#059669'];
+
+// ─── DATA PREP ────────────────────────────────────────────────────────────────
+const months={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+const BILLS = RAW.map(b=>{
+  const p=b.date_of_issue.split(' ');
+  const d=new Date(+p[2],months[p[1]],+p[0]);
+  const bd=b.usage_kwh/b.avg_daily_usage;
+  const er=b.avg_daily_cost/b.avg_daily_usage*100;
+  return{...b,date:d,year:d.getFullYear(),month:d.getMonth()+1,billingDays:bd,effRate:er};
+});
+
+let FB=[...BILLS];
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
+function std(a){if(a.length<2)return(a[0]||0)*.25;const m=avg(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));}
+function slUpd(id,v,sfx){document.getElementById(id).textContent=v+sfx;}
+function slUpd2(id,v,sfx){document.getElementById(id).textContent=(+v>0?'+':'')+v+sfx;}
+function f$(v){return'$'+v.toFixed(2);}
+function fK(v){return v>=1000?`${(v/1000).toFixed(1)}k kWh`:`${Math.round(v)} kWh`;}
+
+// ─── SEASONAL STATS ───────────────────────────────────────────────────────────
+function seasonalStats(tariff){
+  const by={};for(let m=1;m<=12;m++)by[m]=[];
+  BILLS.filter(b=>tariff==='all'||b.tariff===tariff).forEach(b=>by[b.month].push(b));
+  const s={};
+  for(let m=1;m<=12;m++){
+    const g=by[m];
+    if(g.length){
+      s[m]={count:g.length,avg_du:avg(g.map(b=>b.avg_daily_usage)),std_du:std(g.map(b=>b.avg_daily_usage)),
+            avg_dc:avg(g.map(b=>b.avg_daily_cost)),std_dc:std(g.map(b=>b.avg_daily_cost)),
+            avg_er:avg(g.map(b=>b.effRate)),avg_kwh:avg(g.map(b=>b.usage_kwh)),
+            avg_amt:avg(g.map(b=>b.total_due)),interp:false};
+    }else s[m]=null;
+  }
+  for(let m=1;m<=12;m++){
+    if(s[m])continue;
+    let p=null,n=null;
+    for(let d=1;d<=6;d++){
+      const pm=((m-d-1+12)%12)+1,nm=((m+d-1)%12)+1;
+      if(!p&&s[pm])p={data:s[pm],dist:d};
+      if(!n&&s[nm])n={data:s[nm],dist:d};
+      if(p&&n)break;
+    }
+    if(p&&n){
+      const w=p.dist/(p.dist+n.dist);const l=(a,b)=>a*(1-w)+b*w;
+      s[m]={count:0,avg_du:l(p.data.avg_du,n.data.avg_du),std_du:(p.data.std_du+n.data.std_du)/2*1.4,
+            avg_dc:l(p.data.avg_dc,n.data.avg_dc),std_dc:(p.data.std_dc+n.data.std_dc)/2*1.4,
+            avg_er:l(p.data.avg_er,n.data.avg_er),avg_kwh:l(p.data.avg_kwh,n.data.avg_kwh),
+            avg_amt:l(p.data.avg_amt,n.data.avg_amt),interp:true};
+    }else if(p||n){const src=(p||n).data;s[m]={...src,count:0,interp:true};}
+  }
+  return s;
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+const charts={};
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+function lineChart(id,labels,datasets,yfmt){
+  dc(id);const ctx=document.getElementById(id).getContext('2d');
+  charts[id]=new Chart(ctx,{type:'line',data:{labels,datasets:datasets.map((ds,i)=>({
+    label:ds.label,data:ds.data,borderColor:C[i],backgroundColor:C[i]+'20',
+    borderWidth:2.5,fill:false,tension:0.3,pointRadius:4,pointHoverRadius:7,pointBackgroundColor:ds.pts||C[i]
+  }))},options:{responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:14,font:{size:11}}},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${yfmt(ctx.parsed.y)}`}}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45}},
+      y:{beginAtZero:false,ticks:{callback:v=>yfmt(v),font:{size:10}},grid:{color:'#f1f5f9'}}}}});
+}
+
+// ─── RENDER HISTORICAL CHARTS ────────────────────────────────────────────────
+function renderCharts(){
+  const b=FB;
+  const lbl=b.map(x=>`${MN[x.month-1]} '${String(x.year).slice(2)}`);
+  const pts=b.map(x=>x.tariff==='Home Plan (A1)'?'#f59e0b':'#2E75B6');
+
+  lineChart('cBill',lbl,[{label:'Amount ($)',data:b.map(x=>x.total_due),pts}],v=>`$${v.toFixed(0)}`);
+  if(charts['cBill']){
+    charts['cBill'].data.datasets[0].segment={borderColor:ctx=>b[ctx.p0DataIndex]?.tariff==='Home Plan (A1)'?'#f59e0b':'#2E75B6'};
+    charts['cBill'].update('none');
+  }
+
+  lineChart('cKwh',lbl,[{label:'kWh',data:b.map(x=>x.usage_kwh)}],v=>`${Math.round(v)} kWh`);
+  if(charts['cKwh']){const ds=charts['cKwh'].data.datasets[0];ds.borderColor='#10b981';ds.backgroundColor='#10b98120';ds.pointBackgroundColor='#10b981';charts['cKwh'].update('none');}
+
+  // Seasonal
+  const ss=seasonalStats('all');
+  const sDat=[],sCols=[];
+  for(let m=1;m<=12;m++){const v=ss[m];sDat.push(v?+v.avg_du.toFixed(2):0);sCols.push(v&&!v.interp?'#2E75B6CC':'#2E75B640');}
+  dc('cSeason');const ctx3=document.getElementById('cSeason').getContext('2d');
+  charts['cSeason']=new Chart(ctx3,{type:'bar',data:{labels:MN,datasets:[{label:'Avg Daily kWh/day',data:sDat,backgroundColor:sCols,borderColor:'#2E75B6',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y.toFixed(1)} kWh/day (${ss[ctx.dataIndex+1]?.interp?'est.':ss[ctx.dataIndex+1]?.count+' bills'})`}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{beginAtZero:true,ticks:{callback:v=>`${v} kWh`,font:{size:10}},grid:{color:'#f1f5f9'}}}}});
+
+  lineChart('cRate',lbl,[{label:'¢/kWh',data:b.map(x=>+x.effRate.toFixed(2)),pts:b.map(x=>x.tariff==='Home Plan (A1)'?'#ea580c':'#f59e0b')}],v=>`${v.toFixed(1)}¢`);
+  if(charts['cRate']){const ds=charts['cRate'].data.datasets[0];ds.borderColor='#f59e0b';ds.backgroundColor='#f59e0b22';ds.segment={borderColor:ctx=>b[ctx.p0DataIndex]?.tariff==='Home Plan (A1)'?'#ea580c':'#f59e0b'};charts['cRate'].update('none');}
+}
+
+// ─── KPIs ─────────────────────────────────────────────────────────────────────
+function renderKPIs(){
+  const b=FB;
+  const tot=b.reduce((s,x)=>s+x.total_due,0);
+  document.getElementById('kTot').textContent=`$${tot.toFixed(2)}`;
+  document.getElementById('kTotS').textContent=`${b.length} bills total`;
+  document.getElementById('kAvg').textContent=`$${avg(b.map(x=>x.total_due)).toFixed(2)}`;
+  document.getElementById('kKwh').textContent=`${Math.round(avg(b.map(x=>x.usage_kwh))).toLocaleString()} kWh`;
+  document.getElementById('kRate').textContent=`$${avg(b.map(x=>x.avg_daily_cost)).toFixed(2)}/day`;
+  document.getElementById('kRateS').textContent=`≈ ${avg(b.map(x=>x.effRate)).toFixed(1)}¢ per kWh`;
+  const avgDailyKwh=avg(b.map(x=>x.avg_daily_usage));
+  document.getElementById('kDailyKwh').textContent=`${avgDailyKwh.toFixed(1)} kWh`;
+  document.getElementById('kDailyKwhS').textContent=`${avg(b.map(x=>x.usage_kwh/x.billingDays*30)).toFixed(0)} kWh est./month`;
+
+  // EV share
+  const apr25Mar26=BILLS.filter(b=>b.year===2025||b.year===2026);
+  const tot_period=apr25Mar26.reduce((s,x)=>s+x.usage_kwh,0);
+  const pct=tot_period>0?Math.round(EV.annualKwh/tot_period*100):62;
+  document.getElementById('evShareVal').textContent=pct+'%';
+}
+
+// ─── TOU SLIDERS ─────────────────────────────────────────────────────────────
+let touVals=TOU.map(t=>t.default);
+function buildTOU(){
+  const wrap=document.getElementById('touRows');
+  wrap.innerHTML='';
+  TOU.forEach((t,i)=>{
+    wrap.innerHTML+=`<div class="tou-row">
+      <div class="tou-label" style="color:${t.color};font-size:11px"><b>${t.label}</b><br><span style="color:var(--text2);font-weight:400">${t.hours}</span></div>
+      <div class="tou-bar"><div class="tou-fill" id="touFill${i}" style="background:${t.color};width:${touVals[i]}%"></div></div>
+      <div class="tou-pct" id="touPct${i}">${touVals[i]}%</div>
+      <div class="tou-rate" style="color:${t.color}">${(t.rate*100).toFixed(2)}¢</div>
+      <input type="range" style="position:absolute;opacity:0;width:80px;cursor:pointer" id="touSl${i}" min="0" max="100" value="${touVals[i]}" oninput="touChange(${i},this.value)">
+    </div>`;
+  });
+  TOU.forEach((_,i)=>{
+    const bar=wrap.querySelectorAll('.tou-row')[i].querySelector('.tou-bar');
+    bar.style.cursor='pointer';
+    bar.addEventListener('mousedown',e=>{
+      const move=ev=>{const r=bar.getBoundingClientRect();const pct=Math.max(0,Math.min(100,Math.round((ev.clientX-r.left)/r.width*100)));touChange(i,pct);};
+      const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);};
+      document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+    });
+  });
+}
+
+function touChange(idx,val){
+  val=+val;
+  const old=touVals[idx];const diff=val-old;
+  touVals[idx]=val;
+  // Distribute diff across others proportionally
+  const others=TOU.map((_,i)=>i).filter(i=>i!==idx);
+  const otherSum=others.reduce((s,i)=>s+touVals[i],0);
+  if(otherSum>0){
+    let adj=diff;
+    others.forEach((i,oi)=>{
+      const share=touVals[i]/otherSum;
+      const cut=oi===others.length-1?adj:Math.round(share*diff);
+      touVals[i]=Math.max(0,touVals[i]-cut);
+      adj-=cut;
+    });
+  }
+  // Clamp & normalise to 100
+  touVals=touVals.map(v=>Math.max(0,Math.min(100,v)));
+  const s=touVals.reduce((a,b)=>a+b,0);
+  if(s>0)touVals=touVals.map(v=>Math.round(v/s*100));
+  // Fix rounding drift
+  const drift=100-touVals.reduce((a,b)=>a+b,0);
+  touVals[idx]=Math.max(0,touVals[idx]+drift);
+
+  TOU.forEach((_,i)=>{
+    const f=document.getElementById('touFill'+i);const p=document.getElementById('touPct'+i);
+    if(f)f.style.width=touVals[i]+'%';
+    if(p)p.textContent=touVals[i]+'%';
+  });
+  const sm=document.getElementById('touSum');
+  const total=touVals.reduce((a,b)=>a+b,0);
+  sm.textContent=`Total: ${total}%`;
+  sm.className='tou-sum '+(total===100?'ok':'warn');
+  updateForecast();
+}
+
+// ─── SMART CHARGING CALC ──────────────────────────────────────────────────────
+function updateSmartCharging(){
+  // Current mix from TOU sliders
+  const blended=TOU.reduce((s,t,i)=>s+(touVals[i]/100)*t.rate,0);
+  const currentAnnual=EV.annualKwh*blended;
+  const optimalAnnual=EV.annualKwh*T.superOffPeak;
+  const saving=currentAnnual-optimalAnnual;
+  document.getElementById('smartSaving').textContent=`$${Math.round(saving).toLocaleString()}`;
+  document.getElementById('currentRate').textContent=`${(blended*100).toFixed(1)}¢/kWh → $${Math.round(currentAnnual)}/yr`;
+}
+
+// ─── CONFIDENCE BAR ───────────────────────────────────────────────────────────
+function setConfBar(bandId,fillId,lineId,ticksId,low,val,high){
+  const max=high*1.12;
+  const pct=v=>Math.min(100,(v/max*100)).toFixed(1)+'%';
+  document.getElementById(bandId).style.cssText+=`;left:${pct(low)};width:${((high-low)/max*100).toFixed(1)}%`;
+  document.getElementById(fillId).style.width=pct(val);
+  document.getElementById(lineId).style.left=`calc(${pct(val)} - 1px)`;
+  const tks=document.getElementById(ticksId).children;
+  const fmt=v=>v>=1000?`${(v/1000).toFixed(1)}k`:v.toFixed(0);
+  tks[0].textContent=fmt(low); tks[1].textContent=fmt(val); tks[2].textContent=fmt(high);
+}
+
+// ─── FORECAST ────────────────────────────────────────────────────────────────
+let fcChart=null;
+function setMonthDefaults(month){
+  const ss = seasonalStats('EV Add-On');
+  const sData = ss[month];
+  if(!sData) return;
+
+  // Household daily kWh = seasonal total avg_du minus EV daily average
+  const hhEst = Math.max(2, +(sData.avg_du - EV.dailyAvg).toFixed(1));
+  const hhSlider = document.getElementById('fcHH');
+  hhSlider.value = Math.min(25, hhEst);
+  document.getElementById('lblHH').textContent = hhSlider.value + ' kWh';
+
+  // Billing days = average across EV Add-On bills that fall in this month
+  const monthBills = BILLS.filter(b => b.tariff === 'EV Add-On' && b.month === month);
+  if(monthBills.length > 0){
+    const avgDays = Math.round(monthBills.reduce((s,b) => s + b.billingDays, 0) / monthBills.length);
+    const daysSlider = document.getElementById('fcDays');
+    daysSlider.value = Math.min(90, Math.max(30, avgDays));
+    document.getElementById('lblDays').textContent = daysSlider.value + ' days';
+  }
+}
+
+function updateForecast(){
+  const month   =+document.getElementById('fcMonth').value;
+  const days    =+document.getElementById('fcDays').value;
+  const hhKwh   =+document.getElementById('fcHH').value;
+  const solar   =+document.getElementById('fcSolar').value;
+  const rateAdj =+document.getElementById('fcRateAdj').value;
+  const evKwh   =+document.getElementById('fcEVkwh').value;
+
+  document.getElementById('lblMonth').textContent=MF[month-1];
+
+  // EV blended rate from TOU sliders
+  const evBlended=TOU.reduce((s,t,i)=>s+(touVals[i]/100)*t.rate,0);
+  const adjFactor=1+rateAdj/100;
+
+  // Household usage
+  const hhAdjKwh = hhKwh * (1 - solar/100);
+  const hhCostPerDay = hhAdjKwh * T.hhBlended * adjFactor;
+
+  // EV usage & cost
+  const evCostPerDay = evKwh * evBlended * adjFactor;
+
+  // Supply charge
+  const supplyCostTotal = T.supply * adjFactor * days;
+
+  // Totals
+  const fcHhKwh    = hhAdjKwh * days;
+  const fcEvKwh    = evKwh * days;
+  const fcTotalKwh = fcHhKwh + fcEvKwh;
+  const fcHhCost   = hhCostPerDay * days;
+  const fcEvCost   = evCostPerDay * days;
+  const fcTotalCost= fcHhCost + fcEvCost + supplyCostTotal;
+
+  // Confidence: use seasonal std dev from historical data
+  const ss=seasonalStats('EV Add-On');const sData=ss[month];
+  const stdKwh=(sData?.std_du||3)*days;
+  const stdCost=stdKwh*(T.hhBlended+evBlended)/2;
+  const lowKwh=Math.max(0,fcTotalKwh-stdKwh);const highKwh=fcTotalKwh+stdKwh;
+  const lowCost=Math.max(0,fcTotalCost-stdCost);const highCost=fcTotalCost+stdCost;
+
+  // Historical avg for this month
+  const histKwh=sData?.avg_kwh||0;const histCost=sData?.avg_amt||0;
+
+  // ── Output text ──
+  document.getElementById('rKwh').textContent =fK(fcTotalKwh);
+  document.getElementById('rKwhRng').textContent=`Range: ${Math.round(lowKwh).toLocaleString()} – ${Math.round(highKwh).toLocaleString()} kWh`;
+  const kvp=histKwh>0?((fcTotalKwh-histKwh)/histKwh*100).toFixed(1):null;
+  document.getElementById('rKwhVs').innerHTML=histKwh?`vs hist avg: ${Math.round(histKwh).toLocaleString()} kWh <b style="color:${fcTotalKwh>=histKwh?'#dc2626':'#16a34a'}">(${fcTotalKwh>=histKwh?'+':''}${kvp}%)</b>`:'';
+
+  document.getElementById('rCost').textContent =f$(fcTotalCost);
+  document.getElementById('rCostRng').textContent=`Range: $${lowCost.toFixed(2)} – $${highCost.toFixed(2)}`;
+  const cvp=histCost>0?((fcTotalCost-histCost)/histCost*100).toFixed(1):null;
+  document.getElementById('rCostVs').innerHTML=histCost?`vs hist avg: $${histCost.toFixed(2)} <b style="color:${fcTotalCost>=histCost?'#dc2626':'#16a34a'}">(${fcTotalCost>=histCost?'+':''}${cvp}%)</b>`:'';
+
+  // Conf bars
+  setConfBar('cbKwhBand','cbKwhFill','cbKwhLine','cbKwhTicks',lowKwh,fcTotalKwh,highKwh);
+  setConfBar('cbCostBand','cbCostFill','cbCostLine','cbCostTicks',lowCost,fcTotalCost,highCost);
+
+  // Cost breakdown bars
+  const bkData=[
+    {label:'🏠 Household usage',cost:fcHhCost,color:'#2E75B6'},
+    {label:'🚗 EV charging',     cost:fcEvCost,color:'#7c3aed'},
+    {label:'🔌 Supply charge',   cost:supplyCostTotal,color:'#64748b'},
+  ];
+  const maxBk=Math.max(...bkData.map(r=>r.cost));
+  document.getElementById('bkRows').innerHTML=bkData.map(r=>`
+    <div class="bk-row">
+      <div class="bk-label">${r.label}</div>
+      <div class="bk-bar-wrap"><div class="bk-bar" style="width:${maxBk>0?(r.cost/maxBk*100).toFixed(1):0}%;background:${r.color}"></div></div>
+      <div class="bk-val">$${r.cost.toFixed(2)}</div>
+    </div>`).join('');
+
+  // TOU summary
+  document.getElementById('blendRate').textContent=`${(evBlended*100).toFixed(2)}¢/kWh`;
+  document.getElementById('evPeriodCost').textContent=`$${fcEvCost.toFixed(2)} (${days} days)`;
+
+  // Smart charging
+  updateSmartCharging();
+
+  // Forecast comparison chart
+  if(fcChart){fcChart.destroy();fcChart=null;}
+  const ctxF=document.getElementById('cForecast').getContext('2d');
+  const dataNote=sData?.interp?'(estimated)':'('+sData?.count+' bills)';
+  fcChart=new Chart(ctxF,{type:'bar',
+    data:{labels:[`Historical avg ${dataNote}`,`Forecast — ${MF[month-1]}`],
+      datasets:[
+        {label:'Household',data:[histCost*0.38,fcHhCost],backgroundColor:['#2E75B680','#2E75B6AA'],borderColor:['#2E75B6','#2E75B6'],borderWidth:1,borderRadius:4,stack:'a'},
+        {label:'EV Charging',data:[histCost*0.55,fcEvCost],backgroundColor:['#7c3aed80','#7c3aedAA'],borderColor:['#7c3aed','#7c3aed'],borderWidth:1,borderRadius:4,stack:'a'},
+        {label:'Supply',data:[histCost*0.07,supplyCostTotal],backgroundColor:['#64748b80','#64748bAA'],borderColor:['#64748b','#64748b'],borderWidth:1,borderRadius:4,stack:'a'},
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:12,font:{size:10}}},
+        tooltip:{callbacks:{footer:ctx=>{const t=ctx.reduce((s,c)=>s+c.parsed.y,0);return`Total: $${t.toFixed(2)}`;},
+          label:ctx=>` ${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>`$${v.toFixed(0)}`},grid:{color:'#f1f5f9'}}}}});
+}
+
+// ─── TABLE ────────────────────────────────────────────────────────────────────
+let sCol='date',sDir=-1;
+function renderTable(){
+  const b=[...FB].sort((a,z)=>{
+    let av=a[sCol],bv=z[sCol];
+    if(typeof av==='string'){av=av.toLowerCase();bv=bv.toLowerCase();}
+    return av<bv?sDir:av>bv?-sDir:0;
+  });
+  document.getElementById('tblCnt').textContent=`${b.length} bills`;
+  const cols=[
+    {k:'date',  lbl:'Date',     f:r=>r.date_of_issue},
+    {k:'tariff',lbl:'Tariff',   f:r=>`<span class="${r.tariff==='Home Plan (A1)'?'tb-a1':'tb-ev'}">${r.tariff}</span>`},
+    {k:'account_period',lbl:'Period',f:r=>r.account_period||'—'},
+    {k:'billingDays',lbl:'Days',f:r=>Math.round(r.billingDays)},
+    {k:'usage_kwh',lbl:'Usage (kWh)',f:r=>r.usage_kwh.toLocaleString()},
+    {k:'avg_daily_usage',lbl:'Daily kWh',f:r=>r.avg_daily_usage.toFixed(1)},
+    {k:'effRate',lbl:'¢/kWh',   f:r=>r.effRate.toFixed(1)+'¢'},
+    {k:'avg_daily_cost',lbl:'Daily $',f:r=>`$${r.avg_daily_cost.toFixed(2)}`},
+    {k:'total_due',lbl:'Amount Due',f:r=>`<strong>$${r.total_due.toFixed(2)}</strong>`},
+  ];
+  const arw=k=>sCol===k?(sDir===1?' ▲':' ▼'):'';
+  let h=`<table><thead><tr>${cols.map(c=>`<th onclick="sortTbl('${c.k}')">${c.lbl}${arw(c.k)}</th>`).join('')}</tr></thead><tbody>`;
+  b.forEach(r=>{h+=`<tr>${cols.map(c=>`<td>${c.f(r)}</td>`).join('')}</tr>`;});
+  h+='</tbody></table>';
+  document.getElementById('billTbl').innerHTML=h;
+}
+window.sortTbl=function(col){if(sCol===col)sDir*=-1;else{sCol=col;sDir=-1;}renderTable();};
+
+// ─── FILTERS ──────────────────────────────────────────────────────────────────
+function applyFilters(){
+  const yr=document.getElementById('fYear').value;
+  const tr=document.getElementById('fTariff').value;
+  FB=BILLS.filter(b=>(yr==='all'||b.year===+yr)&&(tr==='all'||b.tariff===tr));
+  renderKPIs();renderCharts();renderTable();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('genDate').textContent=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
+buildTOU();
+applyFilters();
+updateForecast();
+</script>
+</body>
+</html>
